@@ -1,0 +1,28 @@
+automation:
+  allow_unattended_inventory_clear: false
+  require_total_orders_for_timestamp: false
+calendar:
+  weekend_is_non_business_day: true
+revenue:
+  enabled: true
+  spreadsheets: {}
+browser:
+  playauto:
+    authenticated_marker: "SKU재고 현황"
+    search_response_contains: ""
+  bomnal:
+    account_title: ""
+  mitchu:
+    account_title: ""
+google:
+  spreadsheet_id: ""
+  # Windows 사용자별 보호된 디렉터리에 저장한 서비스 계정 또는 OAuth ADC JSON
+  credentials_path: ""
+  sheets:
+    office: "🍀사무실재고"
+    inventory: "재고"
+    sales: "판매"
+    fulfillment: "N판매"
+    timestamp: "❤️메인❤️"
+  future_sales_management_spreadsheet_id: ""
+

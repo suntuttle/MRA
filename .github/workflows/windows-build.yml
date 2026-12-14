@@ -1,0 +1,37 @@
+name: Windows build and tests (unsigned artifacts)
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.10'
+          architecture: x64
+          cache: pip
+      - name: Install pinned build dependencies
+        run: |
+          python -m venv .venv
+          .\.venv\Scripts\python.exe -m pip install -r build-dependencies.lock.txt
+      - name: Regression tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+          PYTHONIOENCODING: utf-8
+        run: .\.venv\Scripts\python.exe -m unittest discover -s tests -q
+      - name: Public build without credentials or signing secrets
+        shell: pwsh
+        run: .\tools\build_public.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MRA-Windows-x64-unsigned
+          path: release-assets/*/MRA-*-win-x64-setup.zip
+          retention-days: 14
+# Formal release signing/publishing is intentionally local. CI has no signing key,
+# no write permission, and never overwrites GitHub Release assets.

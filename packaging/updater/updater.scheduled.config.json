@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "appId": "io.github.suntuttle.mra",
+  "repository": "suntuttle/MRA",
+  "installDir": "../App",
+  "manifestAsset": "update-manifest.json",
+  "publicKeys": [
+    "MSHoaM/VstpEnPiWg+dWCgyOhAyKogizlBPTpKLDvpw="
+  ],
+  "tokenEnv": "MRA_GITHUB_READ_TOKEN",
+  "processes": [
+    "MRA.exe"
+  ],
+  "restart": [
+    "MRA.exe",
+    "--managed",
+    "run",
+    "--scheduled"
+  ],
+  "preserve": [
+    "data",
+    "settings",
+    "logs",
+    "auth",
+    "sessions",
+    "config.yaml",
+    "scheduled-request.json"
+  ],
+  "healthCheckSeconds": 10,
+  "maxDownloadBytes": 209715200,
+  "maxExtractBytes": 419430400,
+  "maxFiles": 300,
+  "selfUpdate": {
+    "appId": "io.github.suntuttle.universal-updater",
+    "repository": "suntuttle/UniversalUpdater",
+    "installDir": ".",
+    "publicKeys": [
+      "nSPwJA3wNu+iHdyaCjZkvGRHgnPdkNIABHPFt9tg6KI="
+    ],
+    "tokenEnv": "UNIVERSAL_UPDATER_SELF_TOKEN"
+  }
+}
