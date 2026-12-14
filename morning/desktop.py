@@ -83,6 +83,7 @@ ERROR_HELP = {
     "DOWNLOAD_UNCERTAIN": "다운로드 완료 여부를 확인하지 못했습니다. 실행 폴더에서 파일을 확인하세요.",
     "EXISTING_DATE_REVIEW_REQUIRED": "시트에 같은 계정·날짜가 있습니다. 기존 행과 수집 결과를 비교하세요.",
     "MANUAL_REVIEW_REQUIRED": "이전 실행 결과와 차이가 있습니다. 시트와 로그를 비교하세요.",
+    "TIMESTAMP_MERGE_MISMATCH": "메인 시트의 완료 시각 칸을 확인하지 못했습니다. AD2:AG4 또는 AD3:AG4 병합 영역과 상세 로그를 확인하세요.",
     "INCOMPLETE_INVENTORY": "봄날과 믿추 재고 파일이 모두 검증되면 반영할 수 있습니다.",
     "SITE_ACCESS_DENIED": "사이트에서 접속을 거부했습니다. 브라우저에서 접속 상태를 확인하세요.",
     "SOURCE_MISSING": "수집 파일을 찾을 수 없습니다. 실행 폴더를 확인하세요.",

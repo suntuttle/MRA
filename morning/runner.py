@@ -379,11 +379,18 @@ class Runner:
                 target = Target(sheet, 2, 9, max(len(rows), office_height), width)
             elif kind == "timestamp":
                 merges = self.repo.grids[sheet].get("merges", [])
-                if not any((m.get("startRowIndex"), m.get("endRowIndex"),
-                            m.get("startColumnIndex"), m.get("endColumnIndex")) == (1, 4, 29, 33)
-                           for m in merges):
+                # Supported completion badges share the same columns/end row.
+                # A new full-width title row moved the anchor from AD2 to AD3.
+                candidates = [m for m in merges
+                              if m.get("startRowIndex") in {1, 2}
+                              and (m.get("endRowIndex"), m.get("startColumnIndex"),
+                                   m.get("endColumnIndex")) == (4, 29, 33)]
+                if len(candidates) != 1:
+                    event("메인 완료 시각 위치 확인 실패", 시트=sheet,
+                          허용병합=["AD2:AG4", "AD3:AG4"], 일치수=len(candidates))
                     raise RoutineError("TIMESTAMP_MERGE_MISMATCH")
-                target = Target(sheet, 2, 30, 1, 1)
+                target = Target(sheet, candidates[0]["startRowIndex"] + 1, 30, 1, 1)
+                event("메인 완료 시각 위치 확인", 반영범위=target.a1)
             else:
                 col = 1 if kind == "sales" else 2
                 current = self.repo.used(sheet, 2, col)

@@ -116,7 +116,8 @@ def engine_tests(upstream):
     with tempfile.TemporaryDirectory(prefix='mra-install-acceptance-') as directory:
         app,config,exe,home,env=fixture(Path(directory));c=load(config);engine=Engine(c)
         m=verify_manifest(raw,sig,c)
-        bad=raw.replace(b'"sequence": 1',b'"sequence": 9')
+        changed=json.loads(raw);changed["sequence"]+=1
+        bad=json.dumps(changed).encode()
         try:verify_manifest(bad,sig,c)
         except UpdateError:pass
         else:raise AssertionError('Tampered signature accepted')

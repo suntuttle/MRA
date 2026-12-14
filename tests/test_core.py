@@ -221,6 +221,27 @@ class WorkflowTests(unittest.TestCase):
                 self.assertEqual(len(self.repo.writes), before)
         self.assertEqual([self.repo.cells[sheet, row, 3] for row in (2, 6, 7)], ["a", "b", "c"])
 
+    def test_timestamp_new_title_row_uses_ad3_and_preserves_title(self):
+        self.repo.grids[SHEETS["timestamp"]]["merges"] = [
+            {"startRowIndex": 1, "endRowIndex": 2, "startColumnIndex": 0, "endColumnIndex": 86},
+            {"startRowIndex": 2, "endRowIndex": 4, "startColumnIndex": 29, "endColumnIndex": 33},
+        ]
+        self.repo.cells[(SHEETS["timestamp"], 2, 1)] = "title"
+        success, tasks = self.run_workflow()
+        self.assertTrue(success)
+        self.assertEqual(tasks[f"timestamp:{TODAY}"]["written_range"], "'❤️메인❤️'!AD3:AD3")
+        self.assertEqual(self.repo.cells[(SHEETS["timestamp"], 2, 1)], "title")
+        self.assertNotIn((SHEETS["timestamp"], 2, 30), self.repo.cells)
+
+    def test_timestamp_unknown_merge_stays_blocked(self):
+        self.repo.grids[SHEETS["timestamp"]]["merges"] = [
+            {"startRowIndex": 1, "endRowIndex": 4, "startColumnIndex": 29, "endColumnIndex": 34},
+        ]
+        success, tasks = self.run_workflow()
+        self.assertFalse(success)
+        self.assertEqual(tasks[f"timestamp:{TODAY}"]["error_code"], "TIMESTAMP_MERGE_MISMATCH")
+        self.assertNotIn((SHEETS["timestamp"], 2, 30), self.repo.cells)
+
     def test_success_readback_and_idempotence(self):
         success, _ = self.run_workflow()
         self.assertTrue(success)
