@@ -2,6 +2,7 @@
 $ErrorActionPreference='Stop'
 $project=Split-Path -Parent $PSScriptRoot
 Set-Location -LiteralPath $project
+New-Item -ItemType Directory -Force -Path (Join-Path $project "data") | Out-Null
 $python=Join-Path $project '.venv/Scripts/python.exe'
 $version=(& $python -c 'from morning.runtime import VERSION; print(VERSION)').Trim()
 & $python tools/fetch_updater.py
