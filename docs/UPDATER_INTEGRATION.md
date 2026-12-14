@@ -40,7 +40,7 @@ MRA 전용 개인키는 `%LOCALAPPDATA%/MRA-ReleaseSigning/mra-ed25519.pem`에 �
 1. Windows x64에서 Python 3.12.10, Chrome을 준비한다. `python -m venv .venv`, `.venv/Scripts/python -m pip install -r build-dependencies.lock.txt`.
 2. 별도 디렉터리에 공식 UniversalUpdater v1.0.0 태그 소스를 clone한다. 이 제품 저장소에는 공통 엔진을 복사하지 않는다.
 3. `morning/runtime.py`의 VERSION과 `packaging/release.json`의 version을 맞추고 sequence를 이전 릴리스보다 크게 올린다. RELEASE_NOTES와 도움말을 갱신한다.
-4. `.venv/Scripts/python -m unittest discover -s tests -q`, `tools/build_public.ps1`. 공개 빌드는 계정 이전 암호화 묶음이 설정되어 있으면 거부한다.
+4. `.venv/Scripts/python -m unittest discover -s tests -q`, `tools/build_public.ps1`. 공개 빌드 스크립트는 계정 이전 묶음 지정 환경변수를 제거하며, managed spec 직접 빌드에서 묶음 지정이 남으면 거부한다. 패키징에서 실제 EXE의 미포함을 다시 검증한다.
 5. 서명 PC에서 `.venv/Scripts/python tools/mra_release.py sign --version 1.2.0 --sequence 1 --updater-source <공식 clone 위치> --assets release-assets/1.2.0`. 이 스크립트는 이 제품의 별도 키를 Vault로 해제하고 공식 tools/publish.py를 호출한다. **공식 tools/local_signing.py는 실행하지 않는다.** 암호는 프로세스 환경으로만 전달한다.
 6. `SHA256SUMS`를 생성하고 설정·서명·해시·전체/개별 설치·보존·복구·실행 인수 테스트를 격리된 설치 폴더에서 수행한다. 이전 sequence 재사용과 기존 릴리스 덮어쓰기는 거부한다.
 7. 공개할 파일을 allowlist로 Git에 추가하고 코드·버전 태그를 push한다. `mra_release.py draft --version ... --assets ...`로 모든 자산을 비공개 draft에 첨부한다. `publish`는 자산 목록·길이·GitHub SHA256이 로컬과 같은지 검사하고 stable로 게시한다.

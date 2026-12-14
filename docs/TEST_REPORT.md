@@ -6,6 +6,7 @@
 
 - 회귀 테스트 62개 통과. 실제 Windows 파일 잠금, 다운로드 시간 초과·503, Google 403, 민감정보 제외, 판매 분석 준비 지연 한정 재시도 포함.
 - 공개 EXE의 Chromium·개인 계정 이전 묶음 미포함 검사와 실제 EXE self-test 통과.
+- 실제 최초 설치 ZIP 압축 해제, 일반/예약 설정 두 개의 공식 EXE 스키마 검증, 설치·예약·빌드 PowerShell 구문 검사 통과.
 - Official EXE validates real product config / separate install roots
 - Actual packaged MRA GUI starts under official supervisor; IPC activation works
 - Actual Windows launcher activates existing GUI without duplicate process
@@ -36,7 +37,7 @@
 
 ## CI
 
-최초 GitHub Windows 러너의 단축 TEMP 경로 때문에 합성 테스트 경로 비교가 실패했다. 운영 코드는 이미 경로를 resolve하며, 테스트 fixture도 같은 방식으로 정규화했다. 이후 CI 결과는 GitHub Actions에서 확인한다. 정식 서명 릴리스와 일반 CI artifact는 분리되어 있다.
+최초 GitHub Windows 러너의 단축 TEMP 경로 때문에 합성 테스트 경로 비교가 실패했다. 운영 코드는 이미 경로를 resolve하며, 테스트 fixture도 같은 방식으로 정규화했다. 수정 후 [Windows CI #49192804103](https://github.com/suntuttle/MRA/actions/runs/49192804103)에서 62개 테스트·공개 설치 파일 빌드·artifact 업로드까지 모두 성공했다. 정식 서명 릴리스와 일반 CI artifact는 분리되어 있다.
 
 ## 운영 한계
 
