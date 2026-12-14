@@ -68,6 +68,15 @@ def live_gui_test():
                     if time.monotonic()>deadline or p.poll() is not None:raise
                     time.sleep(1)
             passed('Actual packaged MRA GUI starts under official supervisor; IPC activation works')
+            launcher=config.parent/'MRA-Launcher.exe'
+            r=subprocess.run([str(launcher)],capture_output=True,env=env,timeout=20)
+            assert r.returncode==0
+            passed('Actual Windows launcher activates existing GUI without duplicate process')
+            r=subprocess.run([str(app/'MRA.exe')],capture_output=True,env=env,timeout=30)
+            assert r.returncode==0
+            time.sleep(2)
+            assert p.poll() is None
+            passed('Direct raw App EXE relays through the managed launcher')
             code,out,err=cli(exe,config,'run',env=env);assert code==1,(out,err)
             passed('Duplicate official run is blocked while actual MRA is alive')
             code,out,err=cli(exe,config,'update',env=env);assert code==1,(out,err)
@@ -75,7 +84,8 @@ def live_gui_test():
             passed('Update is blocked by the common lock while actual MRA is alive')
             # Fresh test account has no sheet IDs or credentials, so scheduled processing
             # must fail validation before any external sheet operation.
-            send(app,'scheduled')
+            scheduled=subprocess.run([str(launcher),'--scheduled'],capture_output=True,env=env,timeout=20)
+            assert scheduled.returncode==0
             deadline=time.monotonic()+90
             while True:
                 try:request=json.loads((home/'scheduled-request.json').read_text())

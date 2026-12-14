@@ -166,7 +166,7 @@ class WorkflowTests(unittest.TestCase):
     def setUp(self):
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.root = Path(folder.name)
+        self.root = Path(folder.name).resolve()
         self.sources = expected_sources(TODAY, BusinessCalendar())
         self.repo = MemorySheets()
         self.inputs = {}

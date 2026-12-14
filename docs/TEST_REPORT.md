@@ -4,10 +4,12 @@
 
 ## 완료
 
-- 회귀 테스트 62개 통과. 실제 Windows 파일 잠금, 다운로드 시간 초과·503, Google 403, 민감정보 제외, 판매 분석 준비 지연의 한정 재시도 포함.
-- 공개 EXE의 Chromium·개인 계정 이전 묶음 미포함 검사 통과.
+- 회귀 테스트 62개 통과. 실제 Windows 파일 잠금, 다운로드 시간 초과·503, Google 403, 민감정보 제외, 판매 분석 준비 지연 한정 재시도 포함.
+- 공개 EXE의 Chromium·개인 계정 이전 묶음 미포함 검사와 실제 EXE self-test 통과.
 - Official EXE validates real product config / separate install roots
 - Actual packaged MRA GUI starts under official supervisor; IPC activation works
+- Actual Windows launcher activates existing GUI without duplicate process
+- Direct raw App EXE relays through the managed launcher
 - Duplicate official run is blocked while actual MRA is alive
 - Update is blocked by the common lock while actual MRA is alive
 - Scheduled IPC reaches existing supervised GUI and worker; missing config fails safely
@@ -20,9 +22,21 @@
 - Replacement failure automatically rolls back real MRA installation
 - Next common invocation recovers interrupted actual product transaction
 
-## 게시 후 검증
+## 실제 게시 후 검증 완료
 
-실제 GitHub 서명 매니페스트 다운로드·전체/개별 설치·재실행·공통 EXE 자체 업데이트는 게시 직후 별도 수행해 기록한다.
+공개 https://github.com/suntuttle/MRA/releases/tag/v1.2.0 자산으로 무인증 검증했다.
+
+- Official EXE downloads and verifies published GitHub manifest anonymously
+- Published GitHub docs-only update through official EXE
+- Published GitHub full update through official EXE
+- Published update --restart launches actual GUI and holds lock until normal exit
+- Official frozen self-update downloads/verifies/commits and preserves MRA config/data
+
+파일 교체 실패와 미완료 복구는 실제 제품 파일·서명 매니페스트로 공통 엔진의 교체/복원 지점에 오류를 주입해 검사했다. 물리 전원 차단 시험은 하지 않았다. 네트워크 단절 후 런처 안내창/기존 실행 폴백은 구현했으나 실제 오프라인 GUI 시험은 하지 않았다.
+
+## CI
+
+최초 GitHub Windows 러너의 단축 TEMP 경로 때문에 합성 테스트 경로 비교가 실패했다. 운영 코드는 이미 경로를 resolve하며, 테스트 fixture도 같은 방식으로 정규화했다. 이후 CI 결과는 GitHub Actions에서 확인한다. 정식 서명 릴리스와 일반 CI artifact는 분리되어 있다.
 
 ## 운영 한계
 
