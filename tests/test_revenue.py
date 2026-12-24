@@ -103,6 +103,47 @@ class RevenueTests(unittest.TestCase):
         runner = RevenueRunner(self.repo, self.state, self.folder, self.day, dry, record)
         return runner.run({}, self.root, self.folder)
 
+    def legacy_daily(self):
+        from morning.sheets import Target
+        key = f"revenue-daily:{self.day}"
+        rows = [[2210590, 59700, 76]]
+        runner = RevenueRunner(self.repo, self.state, self.folder, self.day, False,
+                               lambda *args, **kwargs: None)
+        self.assertTrue(runner.write(key, rows, {}, cell=Target(self.repo.daily_sheet, 43, 24, 1, 3)))
+        return key, rows, runner
+
+    def test_completed_xyz_record_moves_to_ab_ad_without_touching_old_cells(self):
+        key, rows, runner = self.legacy_daily()
+        old = [self.repo.cells[self.repo.daily_sheet, 43, col] for col in (24, 25, 26)]
+        self.assertTrue(self.run_job())
+        self.assertEqual([self.repo.cells[self.repo.daily_sheet, 43, col] for col in (28, 29, 30)], rows[0])
+        self.assertEqual([self.repo.cells[self.repo.daily_sheet, 43, col] for col in (24, 25, 26)], old)
+        self.assertEqual(self.state.get(self.repo.id, key)[1]["target"]["col"], 28)
+        count = len(self.repo.writes)
+        self.assertTrue(self.run_job())
+        self.assertEqual(len(self.repo.writes), count)
+
+    def test_pending_xyz_write_does_not_redirect_or_touch_old_or_new_cells(self):
+        from morning.sheets import Target
+        key, rows, runner = self.legacy_daily()
+        _, details = self.state.get(self.repo.id, key)
+        self.state.save(self.repo.id, key, "WRITE_PENDING", details)
+        count = len(self.repo.writes)
+        with self.assertRaisesRegex(RoutineError, "REVENUE_TARGET_CHANGED_PENDING"):
+            runner.write(key, rows, {}, cell=Target(self.repo.daily_sheet, 43, 28, 1, 3))
+        self.assertEqual(len(self.repo.writes), count)
+        self.assertEqual(self.state.get(self.repo.id, key)[0], "WRITE_PENDING")
+        self.assertNotIn((self.repo.daily_sheet, 43, 28), self.repo.cells)
+
+    def test_existing_new_destination_conflict_preserves_previous_ledger(self):
+        from morning.sheets import Target
+        key, rows, runner = self.legacy_daily()
+        self.repo.cells[self.repo.daily_sheet, 43, 28] = 123
+        with self.assertRaisesRegex(RoutineError, "REVENUE_EXISTING_CONFLICT"):
+            runner.write(key, rows, {}, cell=Target(self.repo.daily_sheet, 43, 28, 1, 3))
+        self.assertEqual(self.repo.cells[self.repo.daily_sheet, 43, 28], 123)
+        self.assertEqual(self.state.get(self.repo.id, key)[1]["target"]["col"], 24)
+
     def test_full_run_preserves_order_and_changes_delivery_only(self):
         self.assertTrue(self.run_job())
         sheet = self.repo.order_sheet
@@ -110,9 +151,9 @@ class RevenueTests(unittest.TestCase):
         self.assertEqual(self.repo.cells[sheet, 3, 3], "도착보장")
         self.assertEqual(self.repo.cells[sheet, 3, 11], "스마트스토어 상품명 유지")
         self.assertEqual(self.repo.cells[sheet, 2, 5], "000123456789012345")
-        self.assertEqual(self.repo.cells[self.repo.daily_sheet, 43, 24], 2210590)
-        self.assertEqual(self.repo.cells[self.repo.daily_sheet, 43, 25], 59700)
-        self.assertEqual(self.repo.cells[self.repo.daily_sheet, 43, 26], 76)
+        self.assertEqual(self.repo.cells[self.repo.daily_sheet, 43, 28], 2210590)
+        self.assertEqual(self.repo.cells[self.repo.daily_sheet, 43, 29], 59700)
+        self.assertEqual(self.repo.cells[self.repo.daily_sheet, 43, 30], 76)
         self.assertEqual(self.repo.cells[self.repo.daily_sheet, 43, 13], 123)
         count = len(self.repo.writes)
         self.assertTrue(self.run_job())
@@ -140,7 +181,7 @@ class RevenueTests(unittest.TestCase):
         self.files.pop(Source("sales", self.day, "MITCHU").key)
         self.save_indexes()
         self.assertFalse(self.run_job())
-        self.assertNotIn((self.repo.daily_sheet, 43, 24), self.repo.cells)
+        self.assertNotIn((self.repo.daily_sheet, 43, 28), self.repo.cells)
 
     def test_dry_run_does_not_write_or_save_ledger(self):
         self.assertTrue(self.run_job(True))
@@ -148,9 +189,9 @@ class RevenueTests(unittest.TestCase):
         self.assertEqual(self.state.get(self.repo.id, f"revenue-orders:{self.day}"), (None, {}))
 
     def test_formula_protection(self):
-        self.repo.cells[self.repo.daily_sheet, 43, 24] = "=1"
+        self.repo.cells[self.repo.daily_sheet, 43, 28] = "=1"
         self.assertFalse(self.run_job())
-        self.assertEqual(self.repo.cells[self.repo.daily_sheet, 43, 24], "=1")
+        self.assertEqual(self.repo.cells[self.repo.daily_sheet, 43, 28], "=1")
 
     def test_changed_file_is_not_duplicated(self):
         self.assertTrue(self.run_job())
@@ -203,14 +244,14 @@ class RevenueTests(unittest.TestCase):
             ["1", "판매자배송", 500, 1]])
         self.save_indexes()
         self.assertTrue(self.run_job())
-        self.assertEqual(self.repo.cells[self.repo.daily_sheet, 43, 24], 0)
+        self.assertEqual(self.repo.cells[self.repo.daily_sheet, 43, 28], 0)
 
     def test_only_orders_available(self):
         self.files = {key: value for key, value in self.files.items() if key.startswith("orders:")}
         self.save_indexes()
         self.assertFalse(self.run_job())
         self.assertEqual(self.repo.cells[self.repo.order_sheet, 2, 3], "스마트스토어")
-        self.assertNotIn((self.repo.daily_sheet, 43, 24), self.repo.cells)
+        self.assertNotIn((self.repo.daily_sheet, 43, 28), self.repo.cells)
 
     def test_sales_schema_and_corruption_do_not_become_zero(self):
         source = Source("sales", self.day, "BOMNAL")
@@ -221,7 +262,7 @@ class RevenueTests(unittest.TestCase):
             self.add(source, rows)
             self.save_indexes()
             self.assertFalse(self.run_job())
-            self.assertNotIn((self.repo.daily_sheet, 43, 24), self.repo.cells)
+            self.assertNotIn((self.repo.daily_sheet, 43, 28), self.repo.cells)
         (self.folder / self.files[source.key]).write_text("corrupted", encoding="utf-8")
         self.assertFalse(self.run_job())
         self.assertEqual(self.report[f"revenue-file-bomnal:{self.day}"]["status"], "FAILED")
@@ -283,21 +324,21 @@ class RevenueTests(unittest.TestCase):
 
     def test_matching_effective_daily_values_preserve_manual_formula(self):
         from morning.sheets import Target
-        self.repo.cells[self.repo.daily_sheet, 43, 26] = "=73+3"
-        target = Target(self.repo.daily_sheet, 43, 24, 1, 3)
+        self.repo.cells[self.repo.daily_sheet, 43, 30] = "=73+3"
+        target = Target(self.repo.daily_sheet, 43, 28, 1, 3)
         self.repo.verify_values = lambda t, rows: rows == [[2210590, 59700, 76]]
         runner = RevenueRunner(self.repo, self.state, self.folder, self.day, True,
                                lambda *args, **kwargs: None)
         self.assertTrue(runner.write("manual-formula", [[2210590, 59700, 76]], {}, cell=target))
-        self.assertEqual(self.repo.cells[self.repo.daily_sheet, 43, 26], "=73+3")
+        self.assertEqual(self.repo.cells[self.repo.daily_sheet, 43, 30], "=73+3")
         self.assertEqual(self.repo.writes, [])
 
     def test_daily_summary_date_is_excluded(self):
         self.repo.grids[self.repo.daily_sheet]["properties"]["gridProperties"]["frozenRowCount"] = 13
         self.repo.cells[self.repo.daily_sheet, 2, 1] = serial(self.day)
         self.assertTrue(self.run_job())
-        self.assertEqual(self.repo.cells[self.repo.daily_sheet, 43, 26], 76)
-        self.assertNotIn((self.repo.daily_sheet, 2, 24), self.repo.cells)
+        self.assertEqual(self.repo.cells[self.repo.daily_sheet, 43, 30], 76)
+        self.assertNotIn((self.repo.daily_sheet, 2, 28), self.repo.cells)
 
     def test_unkeyed_shipping_template_cells_are_backed_up(self):
         self.repo.cells[self.repo.order_sheet, 2, 16] = 9

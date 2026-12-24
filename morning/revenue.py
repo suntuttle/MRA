@@ -245,6 +245,19 @@ class RevenueRunner:
         payload = digest(comparable_orders(rows) if append else rows)
         details = {"payload": payload, "row_count": len(rows), "evidence": evidence,
                    "target_date": self.target.isoformat()}
+        # A completed legacy XYZ entry must not cause the new AB:AD destination
+        # to be skipped. Pending writes retain their old recovery contract.
+        if status == "SUCCESS" and not append and cell is not None and previous.get("target"):
+            old = Target(**previous["target"])
+            if old != cell:
+                known_move = (old.sheet == cell.sheet and old.row == cell.row
+                              and old.col == 24 and cell.col == 28
+                              and old.height == cell.height == 1 and old.width == cell.width == 3
+                              and key == f"revenue-daily:{self.target}")
+                if not known_move or previous.get("payload") != payload:
+                    raise RoutineError("REVENUE_EXISTING_CONFLICT")
+                details["relocated_from"] = old.a1
+                status, previous = None, {}
         if self.state.has_other_pending_write(self.repo.id, key, self.order_sheet if append else self.daily_sheet):
             raise RoutineError("EARLIER_SHEET_WRITE_PENDING")
         if status in {"SUCCESS", "WRITE_PENDING"}:
@@ -254,6 +267,9 @@ class RevenueRunner:
                 self.record(key, "SKIPPED_DUPLICATE", **previous)
                 return True
             target = Target(**previous["target"])
+            if not append and cell is not None and target != cell:
+                raise RoutineError("REVENUE_TARGET_CHANGED_PENDING" if status == "WRITE_PENDING"
+                                   else "REVENUE_EXISTING_CONFLICT")
             if target.sheet != (self.order_sheet if append else self.daily_sheet):
                 raise RoutineError("REVENUE_EXISTING_CONFLICT")
             if self.verify(target, rows, append):
@@ -397,7 +413,7 @@ class RevenueRunner:
             results["daily-write"] = self.task("daily", lambda key: self.write(
                 key, [[spring["sales"], mitchu["sales"], spring["quantity"] + mitchu["quantity"]]],
                 {"BOMNAL": spring, "MITCHU": mitchu, "combined_sales": spring["sales"] + mitchu["sales"]},
-                cell=Target(self.daily_sheet, row, 24, 1, 3)))
+                cell=Target(self.daily_sheet, row, 28, 1, 3)))
             def formula_check(key):
                 formulas = self.repo.read_range(Target(self.daily_sheet, row, 16, 1, 1).a1, formulas=True)
                 if not formulas or not isinstance(formulas[0][0], str) or not formulas[0][0].startswith("="):

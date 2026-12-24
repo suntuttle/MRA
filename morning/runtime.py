@@ -9,7 +9,7 @@ import yaml
 from .core import RoutineError
 
 
-VERSION = "1.2.1"
+VERSION = "1.2.2"
 
 
 def user_root():
