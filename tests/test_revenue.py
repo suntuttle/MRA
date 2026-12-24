@@ -119,6 +119,10 @@ class RevenueTests(unittest.TestCase):
         self.assertEqual([self.repo.cells[self.repo.daily_sheet, 43, col] for col in (28, 29, 30)], rows[0])
         self.assertEqual([self.repo.cells[self.repo.daily_sheet, 43, col] for col in (24, 25, 26)], old)
         self.assertEqual(self.state.get(self.repo.id, key)[1]["target"]["col"], 28)
+        ranges = [json.loads(p.read_text(encoding="utf-8"))["range"]
+                  for p in (self.folder / "revenue-backups").glob("*.json")]
+        self.assertIn(f"'{self.repo.daily_sheet}'!X43:Z43", ranges)
+        self.assertIn(f"'{self.repo.daily_sheet}'!AB43:AD43", ranges)
         count = len(self.repo.writes)
         self.assertTrue(self.run_job())
         self.assertEqual(len(self.repo.writes), count)

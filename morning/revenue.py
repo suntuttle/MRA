@@ -322,7 +322,7 @@ class RevenueRunner:
             return True
         backup = self.run_dir / "revenue-backups"
         backup.mkdir(parents=True, exist_ok=True)
-        filename = hashlib.sha256((self.repo.id + key + payload).encode()).hexdigest() + ".json"
+        filename = hashlib.sha256((self.repo.id + key + target.a1 + payload).encode()).hexdigest() + ".json"
         if not (backup / filename).exists():
             atomic_json(backup / filename, {"range": target.a1, "values": snapshot})
         details["before"] = digest(snapshot)
